@@ -284,5 +284,18 @@ $("#mine").onclick=async e=>{const d=e.target.dataset;
   apply();toast(SOON)}catch(x){toast("That did not work")}};
 refresh().then(()=>{route();if(key)unlock()});
 </script>
+<script>
+/* gold cursor ring and sparkle trail */
+(()=>{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+const host=()=>document.querySelector("dialog[open]")||document.body;
+const c=document.createElement("canvas"),x=c.getContext("2d");c.setAttribute("aria-hidden","true");c.style.cssText="position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:100";document.body.appendChild(c);
+let bits=[],mx=-99,my=-99,rx=-99,ry=-99,big=false,mouse=false;
+addEventListener("pointermove",e=>{if(c.parentNode!==host())host().appendChild(c);mx=e.clientX;my=e.clientY;mouse=e.pointerType==="mouse";big=!!(e.target.closest&&e.target.closest("a,button,.card,select,input,textarea"));
+ for(let i=0;i<2;i++)bits.push({x:mx,y:my,vx:(Math.random()-.5)*1.4,vy:(Math.random()-.2)*1.2,l:1,r:1+Math.random()*2.5});if(bits.length>120)bits=bits.slice(-120)});
+(function d(){if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}x.clearRect(0,0,c.width,c.height);
+ for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.l-=.025;if(b.l>0){x.fillStyle=`rgba(255,214,130,${b.l})`;x.beginPath();x.arc(b.x,b.y,b.r*b.l,0,7);x.fill()}}bits=bits.filter(b=>b.l>0);
+ rx+=(mx-rx)*.18;ry+=(my-ry)*.18;if(mouse){x.strokeStyle="rgba(224,181,106,.9)";x.lineWidth=1.5;x.beginPath();x.arc(rx,ry,big?26:14,0,7);x.stroke()}
+ requestAnimationFrame(d)})()})();
+</script>
 </body>
 </html>
