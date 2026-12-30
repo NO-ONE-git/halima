@@ -97,7 +97,7 @@ form{display:grid;gap:14px;max-width:560px;padding-bottom:40px}#add select,form 
 <div class="view wrap" id="v-contact"><div class="head"><h2>Say <em class="gold">hello</em></h2><p style="margin-bottom:28px">WhatsApp or call: <a href="tel:+2347011987796" style="color:var(--gold)">07011987796</a></p></div><form id="form"><input id="nm" placeholder="Your name" required><textarea id="msg" rows="5" placeholder="What would you like?" required></textarea><button class="btn caps">Continue on WhatsApp</button></form></div>
 <div class="view wrap" id="v-manager"><div class="head"><h2>The <em class="gold">Manager</em></h2></div>
 <form id="login"><input id="key" type="password" placeholder="Paste your GitHub access key" autocomplete="current-password" required><button class="btn caps">Open</button></form>
-<div id="panel" hidden><form id="add"><select name="kind" aria-label="Type"><option value="g">Clothing</option><option value="p">Perfume</option></select><input name="name" placeholder="Name" maxlength="60" required><input name="price" type="number" min="1" placeholder="Price in naira" required><input name="cat" placeholder="Category, e.g. Ankara or Oud" maxlength="30" required><textarea name="note" rows="3" maxlength="200" placeholder="Short description"></textarea><label>Photo<input name="photo" type="file" accept="image/*" required></label><button class="btn caps">Add to shop</button></form><div id="mine" style="max-width:760px;padding-bottom:60px"></div><button id="out" class="btn ghost caps" style="margin-bottom:80px">Lock manager</button></div></div>
+<div id="panel" hidden><form id="add"><select name="kind" aria-label="Type"><option value="g">Clothing</option><option value="p">Perfume</option></select><input name="name" placeholder="Name" maxlength="60" required><input name="price" type="number" min="1" placeholder="Price in naira" required><input name="cat" placeholder="Category, e.g. Ankara or Oud" maxlength="30" required><textarea name="note" rows="3" maxlength="200" placeholder="Short description"></textarea><label>Photo<input name="photo" type="file" accept="image/*" required></label><button class="btn caps">Add to shop</button></form><div id="mine" style="max-width:760px;padding-bottom:60px"></div><h3 style="font-size:2.2rem;margin:20px 0" id="lookHead">Lookbook</h3><form id="lookForm"><input name="title" placeholder="Look title, e.g. Sallah Evening" maxlength="50" required><textarea name="note" rows="2" maxlength="160" placeholder="Short description"></textarea><select name="pair" aria-label="Perfume to pair"></select><label>Photo<input name="photo" type="file" accept="image/*"></label><button class="btn caps" id="lookSave">Add look</button><button type="button" class="btn ghost caps" id="lookCancel" hidden>Cancel edit</button></form><div id="myLooks" style="max-width:760px;padding-bottom:40px"></div><button id="out" class="btn ghost caps" style="margin-bottom:80px">Lock manager</button></div></div>
 <div class="view wrap" id="v-bag"><div class="head"><h2>Your <em class="gold">bag</em></h2></div><div id="bag" style="padding-bottom:90px;max-width:760px"></div></div>
 </main>
 
@@ -248,28 +248,47 @@ function draw(){
  const g=items.filter(i=>i.k==="g"),p=items.filter(i=>i.k==="p");
  $("#featured").innerHTML=[...g.slice(0,2),...p.slice(0,2)].map(card).join("");
  $("#door1").src=img(g[0]);$("#door2").src=img(p[0]);
- $("#look").innerHTML=g.slice(0,4).map((a,i)=>{const b=p[i%p.length];return`<figure class="slide"><img src="${img(a)}" alt="${a.name}" data-open="${a.id}" style="cursor:pointer"><h3>${a.name}</h3><p>Pair it with ${b.name}</p><button class="btn ghost caps" data-open="${b.id}">See the scent</button></figure>`}).join("");
+ const pick=$("#lookForm").elements.pair,was=pick.value;pick.innerHTML='<option value="">No perfume pairing</option>'+p.map(b=>`<option value="${b.id}">Pair with ${b.name}</option>`).join("");pick.value=was;
+ $("#look").innerHTML=looks.length?looks.map(l=>{const b=by(l.pair);return`<figure class="slide"><img src="${lookSrc(l)}" alt="${esc(l.title)}"><h3>${esc(l.title)}</h3><p>${esc(l.note||"")}</p>${b?`<button class="btn ghost caps" data-open="${b.id}">See the scent</button>`:""}</figure>`}).join(""):g.slice(0,4).map((a,i)=>{const b=p[i%p.length];return`<figure class="slide"><img src="${img(a)}" alt="${a.name}" data-open="${a.id}" style="cursor:pointer"><h3>${a.name}</h3><p>Pair it with ${b.name}</p><button class="btn ghost caps" data-open="${b.id}">See the scent</button></figure>`}).join("");
 }
 const REPO="NO-ONE-git/halima";
-let list=[],fresh={};
+let list=[],fresh={},looks=[];
+const lookSrc=l=>fresh[l.photo]||"img/"+encodeURIComponent(l.photo);
 const toItem=x=>({id:"u"+x.id,num:x.id,k:x.kind,name:esc(x.name),cat:esc(x.cat),price:x.price,note:esc(x.note),col:"#4a1826",img:fresh[x.id]||"img/"+Number(x.id)+".jpg"});
 function apply(){const real=list.map(toItem);
  items=["g","p"].flatMap(k=>{const mine=real.filter(i=>i.k===k);return mine.length?mine:samples.filter(i=>i.k===k)});
  bag=load("hmk-bag").filter(x=>by(x.id));saved=load("hmk-saved").filter(by);
  for(const k in state)state[k]={cat:"All",q:"",sort:""};
  draw();mine()}
-async function refresh(){try{const r=await fetch("products.json?t="+Date.now());if(r.ok)list=await r.json()}catch(e){}apply()}
+async function refresh(){try{const r=await fetch("products.json?t="+Date.now());if(r.ok)list=await r.json()}catch(e){}try{const r=await fetch("looks.json?t="+Date.now());if(r.ok)looks=await r.json()}catch(e){}apply()}
 /* ---------- manager: saves straight into the GitHub repo ---------- */
 let key="";try{key=localStorage.getItem("hmk-key")||""}catch(e){}
 async function gh(path,method="GET",body){const r=await fetch("https://api.github.com/repos/"+REPO+path,{method,cache:"no-store",headers:{Authorization:"Bearer "+key,Accept:"application/vnd.github+json"},body:body&&JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()}
 const b64=t=>{let o="";new TextEncoder().encode(t).forEach(c=>o+=String.fromCharCode(c));return btoa(o)};
 const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),c=>c.charCodeAt(0)));
-async function readList(){const f=await gh("/contents/products.json");return{sha:f.sha,data:JSON.parse(unb64(f.content))}}
-async function change(fn,message){for(let n=0;;n++){const{sha,data}=await readList(),next=fn(data);
- try{await gh("/contents/products.json","PUT",{message,sha,content:b64(JSON.stringify(next,null,1))});list=next;return}catch(e){if(e!==409||n>1)throw e}}}
+async function readList(file="products.json"){const f=await gh("/contents/"+file);return{sha:f.sha,data:JSON.parse(unb64(f.content))}}
+async function change(fn,message,file="products.json"){for(let n=0;;n++){const{sha,data}=await readList(file),next=fn(data);
+ try{await gh("/contents/"+file,"PUT",{message,sha,content:b64(JSON.stringify(next,null,1))});if(file==="looks.json")looks=next;else list=next;return}catch(e){if(e!==409||n>1)throw e}}}
 function panel(on){$("#login").hidden=on;$("#panel").hidden=!on}
-function mine(){const l=items.filter(i=>i.num);$("#mine").innerHTML=l.length?l.map(i=>`<div class="line"><img src="${i.img}" alt=""><div><h3>${i.name}</h3><p>${naira(i.price)} · ${i.cat}</p></div><div><button data-edit="${i.num}" style="width:auto;padding:0 10px">Price</button> <button data-del="${i.num}" aria-label="Delete">×</button></div></div>`).join(""):"<p>Nothing added yet. Samples show until you add your own.</p>"}
-async function unlock(){try{const repo=await gh("");if(!repo.permissions||!repo.permissions.push)throw 403;list=(await readList()).data;try{localStorage.setItem("hmk-key",key)}catch(e){}panel(true);apply()}catch(e){toast("That key did not work")}}
+function myLooks(){$("#myLooks").innerHTML=looks.length?looks.map(l=>`<div class="line"><img src="${lookSrc(l)}" alt=""><div><h3>${esc(l.title)}</h3><p>${esc(l.note||"")}</p></div><div><button data-ledit="${Number(l.id)}" style="width:auto;padding:0 10px">Edit</button> <button data-ldel="${Number(l.id)}" aria-label="Delete">×</button></div></div>`).join(""):"<p>No looks of your own yet. Automatic ones show until you add one.</p>"}
+let editing=0;
+function endEdit(){editing=0;$("#lookForm").reset();$("#lookSave").textContent="Add look";$("#lookCancel").hidden=true}
+$("#lookCancel").onclick=endEdit;
+async function dropPhoto(n){try{const f=await gh("/contents/img/"+n);await gh("/contents/img/"+n,"DELETE",{message:"Remove photo",sha:f.sha})}catch(e){}}
+$("#lookForm").onsubmit=async e=>{e.preventDefault();const f=e.target,btn=$("#lookSave"),d=new FormData(f),file=d.get("photo"),old=looks.find(l=>l.id===editing);
+ if(!old&&!file.size)return toast("Choose a photo");btn.disabled=true;toast("Saving...");
+ try{const id=old?old.id:Date.now();let photo=old&&old.photo;
+  if(file.size){const url=await shrink(file);photo="look-"+Date.now()+".jpg";await gh("/contents/img/"+photo,"PUT",{message:"Add look photo",content:url.split(",")[1]});fresh[photo]=url}
+  const look={id,title:d.get("title").trim(),note:d.get("note").trim(),pair:d.get("pair"),photo};
+  await change(l=>old?l.map(x=>x.id===id?look:x):[look,...l],old?"Edit look":"Add look","looks.json");
+  if(old&&old.photo!==photo)await dropPhoto(old.photo);
+  endEdit();apply();toast(SOON)}catch(x){toast("Could not save the look")}btn.disabled=false};
+$("#myLooks").onclick=async e=>{const d=e.target.dataset;
+ if(d.ledit){const l=looks.find(x=>x.id===+d.ledit),f=$("#lookForm").elements;editing=l.id;f.title.value=l.title;f.note.value=l.note||"";f.pair.value=by(l.pair)?l.pair:"";$("#lookSave").textContent="Save changes";$("#lookCancel").hidden=false;return $("#lookHead").scrollIntoView()}
+ if(d.ldel){if(!confirm("Delete this look?"))return;const l=looks.find(x=>x.id===+d.ldel);
+  try{await change(a=>a.filter(x=>x.id!==+d.ldel),"Remove look","looks.json");if(l)await dropPhoto(l.photo);if(editing===+d.ldel)endEdit();apply();toast(SOON)}catch(x){toast("That did not work")}}};
+function mine(){myLooks();const l=items.filter(i=>i.num);$("#mine").innerHTML=l.length?l.map(i=>`<div class="line"><img src="${i.img}" alt=""><div><h3>${i.name}</h3><p>${naira(i.price)} · ${i.cat}</p></div><div><button data-edit="${i.num}" style="width:auto;padding:0 10px">Price</button> <button data-del="${i.num}" aria-label="Delete">×</button></div></div>`).join(""):"<p>Nothing added yet. Samples show until you add your own.</p>"}
+async function unlock(){try{const repo=await gh("");if(!repo.permissions||!repo.permissions.push)throw 403;list=(await readList()).data;looks=(await readList("looks.json")).data;try{localStorage.setItem("hmk-key",key)}catch(e){}panel(true);apply()}catch(e){toast("That key did not work")}}
 $("#login").onsubmit=e=>{e.preventDefault();key=$("#key").value.trim();unlock()};
 $("#out").onclick=()=>{key="";try{localStorage.removeItem("hmk-key")}catch(e){}$("#key").value="";panel(false)};
 const shrink=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const f=Math.min(1,1000/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*f;c.height=i.height*f;const g=c.getContext("2d");g.drawImage(i,0,0,c.width,c.height);const fs=Math.max(12,Math.round(c.width/16));g.font="600 "+fs+"px Georgia,serif";g.textAlign="center";g.fillStyle="rgba(255,255,255,.55)";g.shadowColor="rgba(0,0,0,.6)";g.shadowBlur=4;g.fillText("Halima Musa Kuta",c.width/2,c.height-fs,c.width*.9);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.82))};i.onerror=no;i.src=u});
